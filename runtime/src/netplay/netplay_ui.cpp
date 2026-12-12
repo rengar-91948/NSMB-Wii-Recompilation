@@ -457,17 +457,21 @@ void Window(const Canvas& c, float height, float width = 528.0f) {
 }
 
 // The game's message text: white with its dark edge, centred on (x, y) unless told otherwise. Text and
-// Title put their English wording in the menus' language (UiText).
-void Text(const Canvas& c, const std::string& text, float x, float y, float size = 30.0f, int originH = 1,
-          uint32_t color = 0xFFFFFFFFu) {
+// Title put their English wording in the menus' language (UiText); TextLine draws what it is given.
+void TextLine(const Canvas& c, const std::u16string& t, float x, float y, float size = 30.0f, int originH = 1,
+              uint32_t color = 0xFFFFFFFFu) {
     Assets& a = GetAssets();
     if (!GameLayout::FontReady(a.message.get())) {
         return;
     }
-    const std::u16string t = Utf16(UiText::Tr(text));
     GameLayout::DrawText(c.list, c.view, *a.message, t, x + 2.5f, y - 2.5f, size, 0x30200AFFu, 0x30200AFFu,
                          0.55f * c.alpha, originH, 1);
     GameLayout::DrawText(c.list, c.view, *a.message, t, x, y, size, color, color, c.alpha, originH, 1);
+}
+
+void Text(const Canvas& c, const std::string& text, float x, float y, float size = 30.0f, int originH = 1,
+          uint32_t color = 0xFFFFFFFFu) {
+    TextLine(c, Utf16(UiText::Tr(text)), x, y, size, originH, color);
 }
 
 // A title in the game's Mario font (yellow to orange), like "Select Players".
@@ -4786,10 +4790,36 @@ void Draw() {
     case Screen::None:
         break;
     }
-    // A save state's outcome ("State saved", "Couldn't load the state: ..."), for 3 seconds, at the top.
-    if (const std::string notice = StandaloneState::Notice(); !notice.empty() && g_ui.screen != Screen::Settings) {
-        const bool failed = notice.rfind("Couldn't", 0) == 0 || notice.rfind("No saved", 0) == 0;
-        Banner(Canvas{list, c.view, 1.0f}, notice, failed ? 0xFFF0B0FFu : 0xFFFFFFFFu, 196.0f);
+}
+
+void DrawStateNotice() {
+    const std::string notice = StandaloneState::Notice();
+    if (notice.empty() || g_ui.screen == Screen::Settings) {
+        return;
+    }
+    Assets& a = GetAssets();
+    if (!GameLayout::FontReady(a.message.get())) {
+        return;
+    }
+    // Top center, narrow enough to stay between the HUD's two sides: in a course the coins and the score, on
+    // the world map the star coins and the buttons. A longer reason takes more lines.
+    constexpr float kTop = 216.0f, kRoom = 216.0f, kSize = 24.0f, kLine = 27.0f, kPadX = 16.0f, kPadY = 6.0f;
+    const Canvas c{ImGui::GetBackgroundDrawList(), GameLayout::GameView(), 1.0f};
+    const auto lines = GameLayout::WrapText(*a.message, Utf16(UiText::Tr(notice)), kSize, kRoom);
+    float width = 0.0f;
+    for (const auto& line : lines) {
+        width = std::max(width, GameLayout::MeasureText(*a.message, line, kSize));
+    }
+    const float halfWidth = width / 2.0f + kPadX, height = lines.size() * kLine + 2.0f * kPadY;
+    c.list->AddRectFilled(ImVec2(c.view.centerX - halfWidth * c.view.scale, c.view.centerY - kTop * c.view.scale),
+                          ImVec2(c.view.centerX + halfWidth * c.view.scale,
+                                 c.view.centerY - (kTop - height) * c.view.scale),
+                          IM_COL32(20, 40, 90, 200), 10 * c.view.scale);
+    const bool done = notice == "State saved" || notice == "State loaded";
+    float y = kTop - kPadY - kLine / 2.0f;
+    for (const auto& line : lines) {
+        TextLine(c, line, 0.0f, y, kSize, 1, done ? 0xFFFFFFFFu : 0xFFF0B0FFu);
+        y -= kLine;
     }
 }
 

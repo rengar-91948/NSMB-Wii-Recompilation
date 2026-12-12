@@ -17,6 +17,9 @@ namespace NetplayUi {
 
 // Once per presented frame, inside the ImGui frame (settings_overlay::Draw).
 void Draw();
+// A save state's outcome ("State saved", "State loaded", or why not: standalone_save_state.h) for 3 seconds at
+// the top center, over whatever the game shows. Once per presented frame, after Draw.
+void DrawStateNotice();
 
 // Every Wii Remote sample the game reads in normal play passes through here: while a menu is up
 // the game sees the remote at rest (and the menu takes the buttons), and in a room's player-count

@@ -2482,6 +2482,7 @@ void Draw() noexcept {
         DrawShaderCompilationStatus();
     }
     NetplayUi::Draw();
+    NetplayUi::DrawStateNotice();
     DrawFpsOverlay();
     DrawBluetoothNotice();
     DrawTopBar();

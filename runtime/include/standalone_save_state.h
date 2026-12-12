@@ -36,7 +36,7 @@ void AtIdle(CpuContext* cpu);
 std::filesystem::path QuickSlotPath();
 
 // The last outcome ("State saved", "Couldn't load the state: ..."), while it is still shown; empty
-// otherwise. Drawn by settings_overlay.cpp.
+// otherwise. Drawn by NetplayUi::DrawStateNotice.
 std::string Notice();
 void SetNotice(const std::string& text);
 
